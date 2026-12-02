@@ -106,7 +106,7 @@ class AuthorVariableActionsIdeTest {
             openExtraction()
             ui.dialog(title = "Extract as Variable") {
                 waitFound(30.seconds)
-                assertEquals("MULTILINE", comboBox().getSelectedItem())
+                assertEquals("Multiline", comboBox().getSelectedItem())
                 val input = textField { and(byClass("JBTextField"), byAccessibleName("Variable key:")) }
                 input.text = "clipboard"
                 input.keyboard { enter() }
@@ -164,7 +164,7 @@ class AuthorVariableActionsIdeTest {
             main.clickAuthorAction("Extract as Variable…")
             ui.dialog(title = "Extract as Variable") {
                 waitFound(30.seconds)
-                assertEquals("TEXT", comboBox().getSelectedItem())
+                assertEquals("Text", comboBox().getSelectedItem())
                 val input = textField { and(byClass("JBTextField"), byAccessibleName("Variable key:")) }
                 input.text = "heading"
                 input.keyboard { enter() }

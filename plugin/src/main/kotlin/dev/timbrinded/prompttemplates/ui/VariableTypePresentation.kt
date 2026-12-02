@@ -1,14 +1,15 @@
 package dev.timbrinded.prompttemplates.ui
 
+import com.intellij.ui.SimpleListCellRenderer
 import dev.timbrinded.prompttemplates.core.PromptVariableType
+import javax.swing.ListCellRenderer
 
-internal data class VariableTypePresentation(
-    val requiredVisible: Boolean,
-    val enumChoicesVisible: Boolean,
-)
+internal val PromptVariableType.displayName: String
+    get() = when (this) {
+        PromptVariableType.TEXT -> "Text"
+        PromptVariableType.MULTILINE -> "Multiline"
+        PromptVariableType.ENUM -> "Enum"
+    }
 
-internal fun variableTypePresentation(type: PromptVariableType?): VariableTypePresentation =
-    VariableTypePresentation(
-        requiredVisible = type != null && type != PromptVariableType.ENUM,
-        enumChoicesVisible = type == PromptVariableType.ENUM,
-    )
+internal fun variableTypeRenderer(): ListCellRenderer<PromptVariableType> =
+    SimpleListCellRenderer.create("") { it.displayName }

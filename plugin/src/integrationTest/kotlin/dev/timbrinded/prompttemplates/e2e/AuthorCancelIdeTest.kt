@@ -53,7 +53,7 @@ class AuthorCancelIdeTest {
 
             ui.clickButton("Edit")
             fun name() = ideFrame().textField { and(byClass("JBTextField"), byAccessibleName("Name:")) }.waitFound(30.seconds)
-            fun choices() = ideFrame().textField { and(byClass("JBTextField"), byAccessibleName("Enum choices (; separated):")) }.waitFound(30.seconds)
+            fun choices() = ideFrame().textField { and(byClass("JBTextField"), byAccessibleName("Choices:")) }.waitFound(30.seconds)
             fun type() = ideFrame().comboBox { and(byClass("ComboBox"), byAccessibleName("Type:")) }.waitFound(30.seconds)
             name().text = "Kept draft"
             choices().text = "Short; Long"
@@ -61,11 +61,11 @@ class AuthorCancelIdeTest {
             ui.chooseUnsavedDraftAction("Keep Editing")
             assertEquals("Kept draft", name().text)
             assertEquals("Short; Long", choices().text)
-            assertEquals("ENUM", type().getSelectedItem())
-            type().selectItem("MULTILINE")
+            assertEquals("Enum", type().getSelectedItem())
+            type().selectItem("Multiline")
             ui.clickButton("Cancel")
             ui.chooseUnsavedDraftAction("Keep Editing")
-            assertEquals("MULTILINE", type().getSelectedItem())
+            assertEquals("Multiline", type().getSelectedItem())
             ui.hide()
             ui.open()
             assertEquals("Kept draft", name().text)
@@ -73,7 +73,7 @@ class AuthorCancelIdeTest {
             assertEquals("Kept draft", name().text)
             ui.setIdeWidth(1400)
             assertEquals("Kept draft", name().text)
-            assertEquals("MULTILINE", type().getSelectedItem())
+            assertEquals("Multiline", type().getSelectedItem())
             ui.clickButton("Cancel")
             ui.chooseUnsavedDraftAction("Discard")
             ideFrame().button("Copy Prompt").waitFound(30.seconds)

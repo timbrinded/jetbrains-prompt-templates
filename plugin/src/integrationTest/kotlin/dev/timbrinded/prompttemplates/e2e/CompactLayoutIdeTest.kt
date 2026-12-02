@@ -71,18 +71,24 @@ class CompactLayoutIdeTest {
             waitFor("keyboard selects mode", 30.seconds) { field("Variable key").text == "mode" }
             field("Name:").text = "Compact draft"
             field("Tags:").text = "compact, keyboard"
-            field("Enum choices (; separated):").text = "Short; Detailed"
+            field("Choices:").text = "Short; Detailed"
             val markdown = frame.editor("//div[@class='EditorComponentImpl' and @accessiblename='Template Markdown']").waitFound()
             markdown.text = "Describe the changes.\n{{goal}}\n{{mode}}"
             field("Variable key").text = "pending_rename"
 
             ui.setIdeWidth(600)
             waitFor("narrow author stacks navigation above the inspector", 30.seconds) {
-                variables.boundsOnScreen.maxY <= inspector.boundsOnScreen.y
+                // The list may scroll inside its region, so compare where each region starts. The layout swap can
+                // briefly remove both from the screen.
+                runCatching {
+                    val list = variables.boundsOnScreen
+                    val details = inspector.boundsOnScreen
+                    list.y < details.y && details.x < list.maxX
+                }.getOrDefault(false)
             }
             assertEquals("Compact draft", field("Name:").text)
             assertEquals("pending_rename", field("Variable key").text)
-            assertEquals("Short; Detailed", field("Enum choices (; separated):").text)
+            assertEquals("Short; Detailed", field("Choices:").text)
             assertTrue(variables.isSelectedIndex(1))
             field("Variable key").setFocus()
             waitFor("key gains focus", 30.seconds) { field("Variable key").isFocusOwner() }
@@ -91,16 +97,15 @@ class CompactLayoutIdeTest {
                 frame.button("Rename"),
                 field("Label:"),
                 frame.x { and(byClass("ComboBox"), byAccessibleName("Type:")) },
-                inspector.textField { and(byClass("JBTextField"), byAccessibleName("Description:")) },
-                field("Enum choices (; separated):"),
-                frame.x { and(byClass("ComboBox"), byAccessibleName("Default option:")) },
+                field("Choices:"),
+                frame.x { and(byClass("ComboBox"), byAccessibleName("Default value:")) },
+                field("Help text:"),
             ).forEach { control ->
                 frame.keyboard { tab() }
                 waitFor("Tab reaches $control", 30.seconds) { control.isFocusOwner() }
                 assertVisible(control)
             }
-            assertTrue(frame.x { and(byClass("ComboBox"), byAccessibleName("Default option:")) }.isFocusOwner())
-            assertTrue(field("Enum choices (; separated):").boundsOnScreen.width >= 120 * scale)
+            assertTrue(field("Choices:").boundsOnScreen.width >= 120 * scale)
             assertVisible(frame.button("Cancel"))
             assertVisible(frame.button("Save Template"))
 
@@ -123,7 +128,7 @@ class CompactLayoutIdeTest {
             assertTrue(directory.resolve("prompt.md").toFile().exists())
             ui.clickButton("Edit")
             variables.invokeSelectNextRowAction()
-            assertEquals("Short; Detailed", field("Enum choices (; separated):").text)
+            assertEquals("Short; Detailed", field("Choices:").text)
             ui.clickButton("Cancel")
             frame.button("Copy Prompt").waitFound(30.seconds)
             ui.setIdeWidth(1400)

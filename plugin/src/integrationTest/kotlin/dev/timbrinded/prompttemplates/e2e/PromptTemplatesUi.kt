@@ -77,8 +77,7 @@ class PromptTemplatesUi(
     }
 
     fun clickAuthorAction(label: String) {
-        clickButton("Template Markdown ▾")
-        clickContextMenuItem(label)
+        clickComponent(driver.ideFrame().x { and(byClass("ActionLink"), byAccessibleName(label)) }.waitFound(30.seconds))
     }
 
     fun newTemplate() {
