@@ -27,6 +27,9 @@ import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import javax.swing.text.JTextComponent
 
+/** Text-area height for a multiline input whose template does not set one. */
+internal const val DEFAULT_MINIMUM_ROWS = 4
+
 internal class DynamicVariableForm(
     private val variables: List<PromptVariable>,
     private val accents: Map<String, VariableAccent>,
@@ -143,7 +146,7 @@ internal class DynamicVariableForm(
 
     private fun multilineField(variable: PromptVariable): JBScrollPane {
         val area = JBTextArea(currentValue(variable))
-        area.rows = variable.minimumRows ?: 4
+        area.rows = variable.minimumRows ?: DEFAULT_MINIMUM_ROWS
         area.columns = 24
         area.emptyText.text = variable.placeholder.orEmpty()
         area.lineWrap = true

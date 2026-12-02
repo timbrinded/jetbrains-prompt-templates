@@ -1,19 +1,25 @@
 package dev.timbrinded.prompttemplates.ui
 
+import com.intellij.ide.ui.laf.darcula.ui.DarculaButtonUI
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.fileTypes.FileTypeManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
+import com.intellij.ui.ColoredListCellRenderer
 import com.intellij.ui.EditorTextField
 import com.intellij.ui.JBColor
 import com.intellij.ui.OnePixelSplitter
+import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.ToolbarDecorator
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.JBList
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
-import com.intellij.util.ui.FormBuilder
+import com.intellij.ui.dsl.builder.AlignX
+import com.intellij.ui.dsl.builder.panel
 import com.intellij.util.ui.JBUI
 import dev.timbrinded.prompttemplates.core.LinearPlaceholderParser
 import dev.timbrinded.prompttemplates.core.PromptTemplateDraft
@@ -24,14 +30,18 @@ import dev.timbrinded.prompttemplates.core.VariableEditorState
 import java.awt.BorderLayout
 import java.awt.Dimension
 import java.awt.FlowLayout
+import java.awt.event.ActionEvent
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
+import java.awt.event.KeyEvent
+import javax.swing.AbstractAction
+import javax.swing.Box
 import javax.swing.DefaultListModel
 import javax.swing.JButton
-import javax.swing.JMenuItem
-import javax.swing.JPopupMenu
 import javax.swing.JComponent
+import javax.swing.JList
 import javax.swing.JPanel
+import javax.swing.KeyStroke
 import javax.swing.ListSelectionModel
 import javax.swing.ScrollPaneConstants
 
@@ -49,7 +59,7 @@ class TemplateAuthorPanel(
     private val descriptionField = JBTextField(initialDraft.description.orEmpty())
     private val initialTags = initialDraft.tags
     private val initialTagText = initialTags.joinToString(", ")
-    private val tagsField = JBTextField(initialTagText)
+    private val tagsField = JBTextField(initialTagText).apply { emptyText.text = "Separate tags with commas" }
     private val markdownEditor = EditorTextField(
         initialDraft.markdown,
         project,
@@ -64,8 +74,6 @@ class TemplateAuthorPanel(
         onTypeChanged = { type -> changeSelectedType(type); loadInspector() },
         onRename = ::renameSelectedVariable,
     )
-    private val moveUp = JButton("Move Up").apply { addActionListener { moveVariable(-1) } }
-    private val moveDown = JButton("Move Down").apply { addActionListener { moveVariable(1) } }
     private val variableActions = AuthorVariableActions(project, markdownEditor, variableState, this,
         refresh = ::refreshVariableSelection,
         explainContext = { text -> contextExplanation.text = text; contextExplanation.isVisible = text.isNotEmpty(); revalidate() },
@@ -83,12 +91,8 @@ class TemplateAuthorPanel(
         isVisible = false
     }
     private var unusedKeys = emptySet<String>()
+    private lateinit var variableSection: JComponent
     private val initialSnapshot: AuthorEditSnapshot
-    private val variableListActions = UnusedVariableListActions(
-        list = variableList,
-        isUnused = { variable -> variable.key in unusedKeys },
-        onRemove = ::removeUnusedVariable,
-    )
 
     init {
         border = JBUI.Borders.empty(8)
@@ -106,13 +110,21 @@ class TemplateAuthorPanel(
         variableList.selectionMode = ListSelectionModel.SINGLE_SELECTION
         variableList.accessibleContext.accessibleName = "Template variables"
         variableList.accessibleContext.accessibleDescription =
-            "Use Move Up or Move Down to change form order. Remove unused variables with Delete or the trash icon."
-        variableList.cellRenderer = VariableRenderer(
-            isUnused = { variable -> variable.key in unusedKeys },
-            isRowHovered = variableListActions::isRowHovered,
-            isDeleteHovered = variableListActions::isDeleteHovered,
-        )
+            "Alt+Up and Alt+Down change form order. Delete removes an unused variable."
+        variableList.cellRenderer = object : ColoredListCellRenderer<PromptVariable>() {
+            override fun customizeCellRenderer(
+                list: JList<out PromptVariable>, value: PromptVariable, index: Int, selected: Boolean, hasFocus: Boolean,
+            ) {
+                append(value.key)
+                append("  ${value.type.displayName.lowercase()}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                if (value.key in unusedKeys) append("  unused", SimpleTextAttributes.GRAYED_ITALIC_ATTRIBUTES)
+            }
+        }
         variableList.addListSelectionListener { if (!it.valueIsAdjusting) loadInspector() }
+        variableList.inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0), REMOVE_UNUSED_ACTION_KEY)
+        variableList.actionMap.put(REMOVE_UNUSED_ACTION_KEY, object : AbstractAction() {
+            override fun actionPerformed(event: ActionEvent) = removeSelectedUnused()
+        })
 
         add(createHeader(), BorderLayout.NORTH)
         add(createEditorAndVariables(), BorderLayout.CENTER)
@@ -123,25 +135,23 @@ class TemplateAuthorPanel(
         initialSnapshot = editSnapshot()
     }
 
-    private fun createHeader(): JComponent = FormBuilder.createFormBuilder()
-        .addLabeledComponent("Name:", nameField)
-        .addLabeledComponent("Description:", descriptionField)
-        .addLabeledComponent("Tags:", tagsField)
-        .panel
+    private fun createHeader(): JComponent = panel {
+        row("Name:") { cell(nameField).align(AlignX.FILL) }
+        row("Description:") { cell(descriptionField).align(AlignX.FILL) }
+        row("Tags:") { cell(tagsField).align(AlignX.FILL) }
+    }
 
     private fun createEditorAndVariables(): JComponent {
         val editorPanel = JPanel(BorderLayout(JBUI.scale(4), JBUI.scale(4)))
         editorPanel.border = JBUI.Borders.emptyTop(8)
+        val editorActions = Box.createHorizontalBox().apply {
+            add(ActionLink("Insert Variable…") { variableActions.insertVariable() })
+            add(Box.createHorizontalStrut(JBUI.scale(16)))
+            add(ActionLink("Extract as Variable…") { variableActions.extractVariable() })
+        }
         val editorHeader = JPanel(BorderLayout()).apply {
             isOpaque = false
-            add(JButton("Template Markdown ▾").apply {
-                addActionListener {
-                    JPopupMenu().apply {
-                        add(JMenuItem("Insert Variable…").apply { addActionListener { variableActions.insertVariable() } })
-                        add(JMenuItem("Extract as Variable…").apply { addActionListener { variableActions.extractVariable() } })
-                    }.show(this, 0, height)
-                }
-            }, BorderLayout.WEST)
+            add(editorActions, BorderLayout.WEST)
             add(wordWrapToggle, BorderLayout.EAST)
             add(contextExplanation, BorderLayout.SOUTH)
         }
@@ -151,21 +161,23 @@ class TemplateAuthorPanel(
 
         val variablePanel = JPanel(BorderLayout(JBUI.scale(8), JBUI.scale(8)))
         variablePanel.border = JBUI.Borders.empty(8, 0, 0, 0)
-        val variableListScroll = JBScrollPane(variableList).apply {
-            minimumSize = JBUI.size(0, 64)
-        }
+        val navigation = ToolbarDecorator.createDecorator(variableList)
+            .disableAddAction()
+            .setRemoveAction { removeSelectedUnused() }
+            .setRemoveActionName("Remove Unused Variable")
+            .setRemoveActionUpdater { variableList.selectedValue?.key in unusedKeys }
+            .setMoveUpAction { moveVariable(-1) }
+            .setMoveDownAction { moveVariable(1) }
+            .createPanel()
+            .apply { minimumSize = JBUI.size(0, 64) }
 
         val inspectorScroll = JBScrollPane(inspector).apply {
             horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
             minimumSize = JBUI.size(0, 100)
             accessibleContext.accessibleName = "Variable inspector"
         }
-        val navigation = JPanel(BorderLayout(JBUI.scale(4), JBUI.scale(4))).apply {
-            add(variableListScroll, BorderLayout.CENTER)
-            add(ResponsiveActionsPanel().apply { add(moveUp); add(moveDown) }, BorderLayout.SOUTH)
-        }
 
-        val variableSplitter = OnePixelSplitter(false, 0.34f)
+        val variableSplitter = OnePixelSplitter(false, WIDE_LIST_PROPORTION)
         variableSplitter.firstComponent = navigation
         variableSplitter.secondComponent = inspectorScroll
         variableSplitter.addComponentListener(object : ComponentAdapter() {
@@ -173,13 +185,14 @@ class TemplateAuthorPanel(
                 val stacked = variableSplitter.width < JBUI.scale(560)
                 if (variableSplitter.orientation != stacked) {
                     variableSplitter.orientation = stacked
-                    variableSplitter.proportion = if (stacked) 0.28f else 0.34f
+                    variableSplitter.proportion = if (stacked) STACKED_LIST_PROPORTION else WIDE_LIST_PROPORTION
                 }
             }
         })
         variablePanel.add(variableSplitter, BorderLayout.CENTER)
+        variableSection = variablePanel
 
-        val splitter = OnePixelSplitter(true, 0.56f)
+        val splitter = OnePixelSplitter(true, 0.45f)
         splitter.firstComponent = editorPanel
         splitter.secondComponent = variablePanel
         return splitter
@@ -192,6 +205,7 @@ class TemplateAuthorPanel(
             buttons.add(button)
         }
         JButton("Save Template").also { button ->
+            button.putClientProperty(DarculaButtonUI.DEFAULT_STYLE_KEY, true)
             button.addActionListener { save() }
             buttons.add(button)
         }
@@ -211,6 +225,7 @@ class TemplateAuthorPanel(
         variables.forEach(variableModel::addElement)
         val selectedIndex = variables.indexOfFirst { it.key == selectedKey }.takeIf { it >= 0 } ?: 0
         if (variables.isNotEmpty()) variableList.selectedIndex = selectedIndex
+        variableSection.isVisible = variables.isNotEmpty()
 
         val parsed = parser.parse(markdownEditor.text)
         val messages = parsed.diagnostics.map { it.message } +
@@ -223,8 +238,6 @@ class TemplateAuthorPanel(
 
     private fun loadInspector() {
         inspector.showVariable(variableList.selectedValue)
-        moveUp.isEnabled = variableList.selectedIndex > 0
-        moveDown.isEnabled = variableList.selectedIndex in 0 until variableModel.size - 1
     }
 
     private fun refreshVariableSelection(key: String?, focus: Boolean) {
@@ -265,10 +278,11 @@ class TemplateAuthorPanel(
         variableList.selectedIndex = index
     }
 
-    private fun removeUnusedVariable(variable: PromptVariable) {
-        if (variable.key !in unusedKeys) return
+    private fun removeSelectedUnused() {
+        val variable = variableList.selectedValue?.takeIf { it.key in unusedKeys } ?: return
         variableState.remove(setOf(variable.key))
         reconcileVariables()
+        variableList.requestFocusInWindow()
     }
 
     private fun renameSelectedVariable() {
@@ -327,4 +341,9 @@ class TemplateAuthorPanel(
 
     override fun dispose() = Unit
 
+    private companion object {
+        const val REMOVE_UNUSED_ACTION_KEY = "remove-unused-variable"
+        const val WIDE_LIST_PROPORTION = 0.28f
+        const val STACKED_LIST_PROPORTION = 0.4f
+    }
 }

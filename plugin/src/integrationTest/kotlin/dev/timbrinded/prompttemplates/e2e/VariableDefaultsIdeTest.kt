@@ -58,45 +58,44 @@ class VariableDefaultsIdeTest {
                 waitFor("selected variable $key", 30.seconds) { field("Variable key").text == key }
             }
             fun enableDefault() {
-                val checkbox = frame.x { and(byClass("JBCheckBox"), byAccessibleName("Use authored default")) }.waitFound()
+                val checkbox = frame.x { and(byClass("JBCheckBox"), byAccessibleName("Default value")) }.waitFound()
                 checkbox.setFocus()
                 checkbox.keyboard { space() }
             }
             enableDefault() // An authored empty default, distinct from Unused's absent default.
-            assertEquals("", field("Default value:").text)
+            assertEquals("", field("Default value").text)
             field("Input placeholder:").text = "Enter a goal"
             select(1, "notes")
             main.setIdeWidth(600)
             enableDefault()
-            val default = field("Default value:", "JBTextArea")
+            val default = field("Default value", "JBTextArea")
             default.setFocus()
             default.keyboard { typeText("Authored first"); enter(); typeText("Authored second") }
             val placeholder = field("Input placeholder:")
             default.keyboard { tab() }
-            waitFor("Tab leaves multiline default and scrolls to placeholder", 10.seconds) { placeholder.isFocusOwner() }
+            waitFor("Tab leaves multiline default for the placeholder", 10.seconds) { placeholder.isFocusOwner() }
             placeholder.text = "Enter detailed notes"
             val rowCount = frame.textField { byClass("JFormattedTextField") }.waitFound()
             rowCount.setFocus()
             rowCount.text = "8"
             val inspector = frame.x { and(byClass("JBScrollPane"), byAccessibleName("Variable inspector")) }
-            inspector.textField { and(byClass("JBTextField"), byAccessibleName("Description:")) }.text = "Include details on separate lines."
+            inspector.textField { and(byClass("JBTextField"), byAccessibleName("Help text:")) }.text = "Include details on separate lines."
             main.clickButton("Cancel")
             main.chooseUnsavedDraftAction("Keep Editing")
             assertEquals("Authored first\nAuthored second", default.text)
             assertEquals("8", rowCount.text)
 
             select(2, "mode")
-            val defaultOption = frame.comboBox { and(byClass("ComboBox"), byAccessibleName("Default option:")) }.waitFound()
+            val defaultOption = frame.comboBox { and(byClass("ComboBox"), byAccessibleName("Default value:")) }.waitFound()
             defaultOption.selectItem("Deep")
-            field("Enum choices (; separated):").text = "Quick"
+            field("Choices:").text = "Quick"
             waitFor("removing the selected default chooses a surviving option", 10.seconds) { defaultOption.getSelectedItem() == "Quick" }
-            field("Enum choices (; separated):").text = "Quick; Deep"
+            field("Choices:").text = "Quick; Deep"
             defaultOption.selectItem("Deep")
-            assertTrue(frame.x { and(byClass("JBCheckBox"), byAccessibleName("Use authored default")) }.notPresent())
+            assertTrue(frame.x { and(byClass("JBCheckBox"), byAccessibleName("Default value")) }.notPresent())
             select(1, "notes")
-            val up = frame.button("Move Up").waitFound()
-            up.setFocus()
-            up.keyboard { space() }
+            variables.setFocus()
+            variables.keyboard { hotKey(KeyEvent.VK_ALT, KeyEvent.VK_UP) } // The list toolbar's Move Up shortcut.
             waitFor("reordering retains selection by key", 10.seconds) { variables.isSelectedIndex(0) && field("Variable key").text == "notes" }
             val author = frame.editor("//div[@class='EditorComponentImpl' and @accessiblename='Template Markdown']").waitFound()
             assertEquals(markdown, author.text)
@@ -137,7 +136,7 @@ class VariableDefaultsIdeTest {
             assertEquals(persistedBeforeUse, harness.workspace.templates.manifest())
             main.clickButton("Edit")
             assertEquals("notes", field("Variable key").text)
-            assertEquals("Authored first\nAuthored second", field("Default value:", "JBTextArea").text)
+            assertEquals("Authored first\nAuthored second", field("Default value", "JBTextArea").text)
             main.clickButton("Cancel")
             frame.button("Copy Prompt").waitFound(30.seconds)
             main.setIdeWidth(1400)
@@ -145,6 +144,16 @@ class VariableDefaultsIdeTest {
             main.clickButton("Copy Prompt")
             assertEquals("Final goal\nAuthored first\nAuthored second\nDeep\nChanged after capture",
                 utility(IdeClipboard::class).getInstance().getContents(DataFlavor.stringFlavor))
+            main.clickButton("Edit")
+            select(0, "notes")
+            variables.keyboard { key(KeyEvent.VK_DELETE) }
+            select(3, "unused")
+            assertEquals(4, variables.items.size) // Delete keeps a variable that the Markdown still references.
+            variables.keyboard { key(KeyEvent.VK_DELETE) }
+            waitFor("Delete removes the unused variable", 10.seconds) { variables.items.size == 3 }
+            main.clickButton("Cancel")
+            main.chooseUnsavedDraftAction("Discard")
+            frame.button("Copy Prompt").waitFound(30.seconds)
         }
         val config = harness.workspace.evidence.resolve("isolated-paths.txt").readText().lineSequence()
             .first { it.startsWith("starter.config=") }.substringAfter('=')

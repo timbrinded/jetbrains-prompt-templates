@@ -22,6 +22,7 @@ internal class ExtractVariableDialog(
 ) : DialogWrapper(project) {
     private val key = JBTextField()
     private val type = ComboBox(arrayOf(PromptVariableType.TEXT, PromptVariableType.MULTILINE)).apply {
+        renderer = variableTypeRenderer()
         selectedItem = if ('\n' in selectedText || '\r' in selectedText) PromptVariableType.MULTILINE else PromptVariableType.TEXT
     }
     private val retainDefault = JBCheckBox("Use selected text as authored default", false)
