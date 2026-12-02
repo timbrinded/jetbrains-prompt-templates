@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.2 — 2026-12-02
+
+A simpler, more compact template author view.
+
+- Laid out the variable inspector in label–field rows that show only the fields for the selected variable type, so most variables fit without scrolling.
+- Hid the default value input until **Default value** is checked, and the Rename button until the key changes; Enter in the key field also renames.
+- Replaced the Template Markdown menu with Insert Variable and Extract as Variable links, and the Move Up and Move Down buttons with the standard list toolbar (Alt+Up, Alt+Down and Remove Unused Variable).
+- Showed the variables list and inspector only when the template has a variable, and marked Save Template as the primary action.
+- Named variable types Text, Multiline and Enum in the inspector and in Extract as Variable.
+- Fixed variable list rows that all rendered with the selection background.
+- Setting minimum rows to 4 now stores no explicit value, matching the form's standard height.
+
 ## 0.3.1 — 2026-10-05
 
 Safer deletion, recoverable settings and steadier Quick Use.
