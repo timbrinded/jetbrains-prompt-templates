@@ -6,9 +6,9 @@ The plugin is agent-agnostic. It renders exact text, copies it to the clipboard,
 
 ## Release and development status
 
-`0.3.2` is the latest functional beta for standalone JetBrains IDEs based on IntelliJ Platform, with minimum build 262 (2026.2). The explicit verification matrix covers RustRover 2026.2 and WebStorm 2026.2; other compatible products are intended targets but have not yet been individually verified.
+`0.3.3` is the latest functional beta for standalone JetBrains IDEs based on IntelliJ Platform, with minimum build 262 (2026.2). The explicit verification matrix covers RustRover 2026.2 and WebStorm 2026.2; other compatible products are intended targets but have not yet been individually verified.
 
-The workflows below are included in `0.3.2`. The [completed invocation and authoring roadmap](docs/roadmap.md) records the changes from `0.2.0` to `0.3.0`, and the [changelog](CHANGELOG.md) lists the changes in `0.3.1` and `0.3.2`.
+The workflows below are included in `0.3.3`. The [completed invocation and authoring roadmap](docs/roadmap.md) records the changes from `0.2.0` to `0.3.0`, and the [changelog](CHANGELOG.md) lists the changes in `0.3.1` to `0.3.3`.
 
 Implemented workflows:
 
@@ -214,7 +214,7 @@ The library needs write access for its persistent `.prompt-templates.lock` file 
 
 ## Privacy and security
 
-The plugin has no networking, telemetry or prompt execution. Current variable values are kept only in memory for the IDE session. Prompt contents and entered values are not logged. Clipboard, editor insertion, imports and exports happen only after explicit user actions.
+The plugin has no networking, usage telemetry or prompt execution. Exceptions and freezes attributed to it can be reported to the vendor through the IDE's error reporting and JetBrains Marketplace; see [Privacy](PRIVACY.md). Current variable values are kept only in memory for the IDE session. Prompt contents and entered values are not logged. Clipboard, editor insertion, imports and exports happen only after explicit user actions.
 
 ## Compatibility and release work
 
