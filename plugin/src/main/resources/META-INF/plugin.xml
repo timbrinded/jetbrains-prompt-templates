@@ -15,7 +15,7 @@
         <li>Duplicate templates, capture selections and author typed variables with defaults.</li>
         <li>Import, export, recover and diagnose templates, or open rendered Markdown in a scratch file.</li>
       </ul>
-      <p>The plugin makes no network requests, executes no prompts and sends no telemetry.</p>
+      <p>The plugin makes no network requests and executes no prompts. Error reports reach the vendor only through the IDE's error reporting; see Privacy.</p>
       <p>Compatible with standalone JetBrains IDEs based on IntelliJ Platform, with a minimum platform build of 262 (2026.2).</p>
       <p>Automated Plugin Verifier coverage currently includes RustRover 2026.2 and WebStorm 2026.2.</p>
       <p><a href="https://github.com/timbrinded/jetbrains-prompt-templates#readme">Documentation</a> · <a href="https://github.com/timbrinded/jetbrains-prompt-templates/issues">Support</a> · <a href="https://github.com/timbrinded/jetbrains-prompt-templates/blob/main/PRIVACY.md">Privacy</a></p>
@@ -46,6 +46,8 @@
                 isLogByDefault="false"/>
 
         <projectCloseHandler implementation="dev.timbrinded.prompttemplates.ui.UnsavedTemplateCloseHandler"/>
+
+        <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
     </extensions>
 
     <actions>

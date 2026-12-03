@@ -2,7 +2,8 @@
 
 Prompt Templates operates locally.
 
-- It sends no network requests and includes no telemetry.
+- The plugin itself sends no network requests and collects no usage data.
+- When the IDE attributes an exception or freeze to Prompt Templates, the IDE can send an error report to JetBrains Marketplace, where the plugin vendor can read it. The IDE sends a report when you choose **Report to third-party plugin** in the IDE Internal Errors dialog, or without asking if you enabled **Send error reports to JetBrains automatically**. A report contains the stack trace and exception message, thread dumps for freezes, the IDE, OS and plugin versions, and any comment you add. Exception messages can include file and repository paths, but not template bodies, entered values or captured context.
 - Template bodies and typed schemas are stored only in the configured local library.
 - Values entered into generated forms are session-only and are not written into template metadata.
 - Prompt content and entered values are not logged.

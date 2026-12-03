@@ -1,6 +1,6 @@
 package dev.timbrinded.prompttemplates.ui
 
-import com.intellij.ui.SimpleListCellRenderer
+import com.intellij.ui.dsl.listCellRenderer.textListCellRenderer
 import dev.timbrinded.prompttemplates.core.PromptVariableType
 import javax.swing.ListCellRenderer
 
@@ -12,4 +12,4 @@ internal val PromptVariableType.displayName: String
     }
 
 internal fun variableTypeRenderer(): ListCellRenderer<PromptVariableType> =
-    SimpleListCellRenderer.create("") { it.displayName }
+    textListCellRenderer { it.displayName }

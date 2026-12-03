@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — 2026-12-03
+
+Error reports through JetBrains Marketplace.
+
+- Registered the JetBrains Marketplace error handler. Exceptions and freezes attributed to the plugin can now be reported to the vendor from the IDE Internal Errors dialog, or automatically when the IDE is set to send error reports. The privacy policy lists what a report contains.
+
 ## 0.3.2 — 2026-12-02
 
 A simpler, more compact template author view.
