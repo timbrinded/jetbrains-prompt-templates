@@ -142,8 +142,11 @@ class VariableDefaultsIdeTest {
             main.setIdeWidth(1400)
             field("Goal").text = "Final goal"
             main.clickButton("Copy Prompt")
-            assertEquals("Final goal\nAuthored first\nAuthored second\nDeep\nChanged after capture",
-                utility(IdeClipboard::class).getInstance().getContents(DataFlavor.stringFlavor))
+            val clipboard = utility(IdeClipboard::class).getInstance()
+            waitFor("Copy Prompt writes the final prompt to the clipboard", 10.seconds) {
+                clipboard.getContents(DataFlavor.stringFlavor) ==
+                    "Final goal\nAuthored first\nAuthored second\nDeep\nChanged after capture"
+            }
             main.clickButton("Edit")
             select(0, "notes")
             variables.keyboard { key(KeyEvent.VK_DELETE) }
